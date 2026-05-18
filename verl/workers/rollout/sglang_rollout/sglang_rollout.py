@@ -77,10 +77,23 @@ def _set_envs_and_config(server_args: ServerArgs):
             "Please uninstall the old version and reinstall the latest version by following the instructions at https://docs.flashinfer.ai/installation.html.",
         )
     if is_cuda():
+        # The kernel package was renamed `sgl-kernel` -> `sglang-kernel`
+        # (sgl-project/sglang#21498, cu130 era). Newer sglang requires the new
+        # name; older envs may still ship the old one. Try the new name first
+        # and fall back to the old to remain compatible.
+        from importlib.metadata import PackageNotFoundError, version as _pkg_version
+
+        try:
+            _pkg_version("sglang-kernel")
+            _kernel_pkg = "sglang-kernel"
+            _install_hint = "pip install sglang-kernel --force-reinstall"
+        except PackageNotFoundError:
+            _kernel_pkg = "sgl-kernel"
+            _install_hint = "pip install sgl-kernel --force-reinstall"
         assert_pkg_version(
-            "sgl-kernel",
+            _kernel_pkg,
             "0.1.1",
-            "Please reinstall the latest version with `pip install sgl-kernel --force-reinstall`",
+            f"Please reinstall the latest version with `{_install_hint}`",
         )
 
     # Set mp start method

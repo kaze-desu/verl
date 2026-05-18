@@ -254,6 +254,11 @@ class SGLangHttpServer:
 
         engine_kwargs = self.config.get("engine_kwargs", {}).get("sglang", {}) or {}
         attention_backend = engine_kwargs.pop("attention_backend", None)
+        # On Blackwell (B200, sm_100) SGLang's vision attention path explicitly
+        # rejects fa3 (see sglang/srt/layers/attention/vision.py). Allow override
+        # via engine_kwargs so users can set fa4 / triton / torch_native; default
+        # remains fa3 to preserve previous behavior on Hopper.
+        mm_attention_backend = engine_kwargs.pop("mm_attention_backend", None)
         quantization = self.config.get("quantization", None)
         if quantization is not None:
             if quantization == "fp8":
@@ -287,7 +292,7 @@ class SGLangHttpServer:
             "trust_remote_code": self.model_config.trust_remote_code,
             "max_running_requests": self.config.get("max_num_seqs", None),
             "log_level": "error",
-            "mm_attention_backend": "fa3",
+            "mm_attention_backend": mm_attention_backend if mm_attention_backend is not None else "fa3",
             "attention_backend": attention_backend if attention_backend is not None else "fa3",
             "skip_tokenizer_init": self.config.skip_tokenizer_init,
             "skip_server_warmup": True,
